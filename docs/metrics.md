@@ -404,9 +404,11 @@ tool names, or tool arguments, and do not measure model-server tool-parser quali
 ### Baggage trace attributes
 
 `--trace-baggage-keys` takes a comma-separated list of W3C Baggage keys. EPP records each listed
-key found in the request's `baggage` header as an attribute on the request span, named after the
-key. The list is empty by default, which records none. Values longer than 256 bytes are cut to
-that length. An attribute EPP sets itself keeps its value when a baggage key has the same name.
+key found in the request's `baggage` headers as an attribute on the request span, named after the
+key. Multiple `baggage` headers are merged, and a repeated key keeps its last value. If the
+combined headers exceed 8192 bytes, all baggage is dropped. The list is empty by default, which
+records none. Values longer than 256 bytes are cut to that length. An attribute EPP sets itself
+keeps its value when a baggage key has the same name.
 Baggage is set by the client, so list only keys that are safe to export to the tracing backend.
 
 ### Inference pool
@@ -1083,6 +1085,23 @@ This Alpha plugin records requests it serves decode-only for KV compatibility.
 *   **Actionability:** A sustained rate means the prefill pool has no endpoint whose
     compatibility key the decode endpoints accept. Check the keys on both pools.
 
+#### `nixl-health-pd-decider`
+
+This Alpha plugin records requests it serves decode-only because NIXL transfers to the decode
+endpoint are failing.
+
+#### `llm_d_epp_nixl_health_prefill_declined_total`
+
+*   **Type:** Counter
+*   **Labels:**
+    *   `plugin_name`: the `nixl-health-pd-decider` plugin instance
+*   **Description:** Counts requests for which remote prefill was declined because the selected
+    decode endpoint was in a decline period after its engine reported failed NIXL transfers at or
+    above the configured threshold.
+*   **Actionability:** A sustained rate means KV transfers to one or more decode endpoints keep
+    failing. Compare `llm_d_epp_per_endpoint_nixl_failed_transfers_total` across decode endpoints
+    and check the NIXL path between the prefill and decode pools.
+
 #### `disaggregatedset-rollout-screener`
 
 This Alpha plugin records revision-match failures and revision-gating state.
@@ -1122,8 +1141,8 @@ The `prefix-cache-aware-admitter` plugin registers these metrics when it is conf
 
 | Full metric name | Type | Labels | Notes |
 |---|---|---|---|
-| `llm_d_epp_prefix_cache_aware_admitter_decisions_total` | Counter | `plugin_name`, `outcome` | One per sheddable `Admit` call. `outcome` is `admitted_below_threshold`, `admitted_hot`, `admitted_sub_block`, `admitted_small_request`, `shed_cold`, or `not_applicable`. Priority `>= 0` and a nil request are not counted. `not_applicable` is an empty candidate list. |
-| `llm_d_epp_prefix_cache_aware_admitter_saturation` | Gauge | `plugin_name` | Pool saturation read on the last `Admit` call that had at least one endpoint, including priority `>= 0`. A nil request and an empty candidate list leave it unchanged. |
+| `llm_d_epp_prefix_cache_aware_admitter_decisions_total` | Counter | `plugin_name`, `outcome` | One per sheddable `Admit` call. `outcome` is `admitted_below_threshold`, `admitted_hot`, `admitted_sub_block`, `admitted_small_request`, `shed_cold`, or `not_applicable`. A request that is not sheddable and a nil request are not counted. `not_applicable` is an empty candidate list. |
+| `llm_d_epp_prefix_cache_aware_admitter_saturation` | Gauge | `plugin_name` | Pool saturation read on the last `Admit` call that had at least one endpoint, including requests that are not sheddable. A nil request and an empty candidate list leave it unchanged. |
 
 ### Flow control
 
