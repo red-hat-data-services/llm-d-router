@@ -162,7 +162,7 @@ func (h *passthroughHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // cleanPassthroughPath merges repeated slashes and resolves dot segments, and
 // keeps a trailing slash, which the gateway normalization also keeps.
 func cleanPassthroughPath(p string) string {
-	if !strings.HasPrefix(p, "/") {
+	if p == "" || p[0] != '/' {
 		return p
 	}
 	c := path.Clean(p)
@@ -171,6 +171,12 @@ func cleanPassthroughPath(p string) string {
 			return p
 		}
 		c += "/"
+	}
+	// A redirect target beginning with two separators is scheme-relative.
+	// path.Clean currently collapses repeated slashes, but keep this explicit
+	// validation at the sanitizer boundary so that invariant cannot regress.
+	if len(c) > 1 && (c[1] == '/' || c[1] == '\\') {
+		return "/"
 	}
 	return c
 }

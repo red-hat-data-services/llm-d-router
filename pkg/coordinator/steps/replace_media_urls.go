@@ -564,7 +564,7 @@ func (s *ReplaceMediaURLsStep) download(ctx context.Context, rawURL string, moda
 	// dialer (addressGuard.dialControl) blocks the resolved IP if it is
 	// loopback, link-local, CGNAT, or private, closing the DNS-rebinding gap
 	// a hostname check alone would miss.
-	// codeql[go/request-forgery]
+	// lgtm[go/request-forgery]
 	resp, err := s.client.Do(req)
 	call.Done(ctx)
 	if err != nil {

@@ -183,6 +183,24 @@ func finitePositive(v float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0) && v > 0
 }
 
+// parsePositiveResolutionInt parses WIDTHxHEIGHT directly at the platform int
+// width, avoiding a narrowing conversion from attacker-controlled int64 values.
+func parsePositiveResolutionInt(s string) (width, height int) {
+	i := strings.IndexAny(s, "xX")
+	if i <= 0 {
+		return 0, 0
+	}
+	w, err := strconv.Atoi(strings.TrimSpace(s[:i]))
+	if err != nil || w <= 0 {
+		return 0, 0
+	}
+	h, err := strconv.Atoi(strings.TrimSpace(s[i+1:]))
+	if err != nil || h <= 0 {
+		return 0, 0
+	}
+	return w, h
+}
+
 // parseVideoMetadataHeaders reads the x-llm-d-video- request headers into a
 // videoMetadata, using metadata.GetLowerCaseHeaderValue so aliases resolve the
 // same way as the SLO headers. Missing or malformed values leave their field zero
@@ -200,11 +218,7 @@ func parseVideoMetadataHeaders(headers map[string]string) videoMetadata {
 		}
 	}
 	if s, ok := metadata.GetLowerCaseHeaderValue(headers, metadata.VideoResolutionHeaderKey); ok {
-		w, h := fwkrequest.ParseResolution(s)
-		if w > int64(math.MaxInt) || h > int64(math.MaxInt) {
-			return meta
-		}
-		meta.width, meta.height = int(w), int(h)
+		meta.width, meta.height = parsePositiveResolutionInt(s)
 	}
 	return meta
 }
