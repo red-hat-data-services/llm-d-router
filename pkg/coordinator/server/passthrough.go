@@ -115,7 +115,13 @@ func (h *passthroughHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// with one is checked as sent and the method allowlist rejects it.
 	if hasEncodedSeparator(r.URL.EscapedPath()) {
 		if !isGRPCRequest(r) {
-			target := url.URL{Path: cleanPassthroughPath(strings.ReplaceAll(r.URL.Path, `\`, "/")), RawQuery: r.URL.RawQuery}
+			redirectPath := cleanPassthroughPath(strings.ReplaceAll(r.URL.Path, `\`, "/"))
+			// Keep the Location local even if path normalization changes in the
+			// future. A second leading separator makes a redirect scheme-relative.
+			if len(redirectPath) > 1 && (redirectPath[1] == '/' || redirectPath[1] == '\\') {
+				redirectPath = "/"
+			}
+			target := url.URL{Path: redirectPath, RawQuery: r.URL.RawQuery}
 			logger.V(logutil.DEFAULT).Info("redirected encoded path separator", "location", target.String())
 			http.Redirect(w, r, target.String(), http.StatusTemporaryRedirect)
 			return
