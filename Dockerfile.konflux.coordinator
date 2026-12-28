@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi10/go-toolset:1.27.5-1797444008@sha256:91eacae433d01c621797f6c07beb86a9ccb4952cf4d839e6c55c71ba2bf2c34e AS go-builder
+FROM registry.access.redhat.com/ubi10/go-toolset:1.27.5-1798007059@sha256:11d57ab84cf82271015b7918bb9d3fd46e95128cbf62dc95e0e168d07e32f77b AS go-builder
 
 ARG TARGETOS
 ARG TARGETARCH
